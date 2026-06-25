@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flight Price Predictor — India</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #0f1117;
+      --surface:    #1a1d27;
+      --border:     #2e3248;
+      --accent:     #4f8ef7;
+      --accent-h:   #3a75e0;
+      --text:       #e2e8f0;
+      --muted:      #8892a4;
+      --success-bg: #0d2a1f;
+      --success:    #34d399;
+      --error-bg:   #2d1414;
+      --error:      #f87171;
+      --radius:     12px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 720px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .header .icon {
+      font-size: 2rem;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.875rem;
+      margin-bottom: 2rem;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.5rem 0;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+
+    @media (max-width: 540px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    input[type="number"],
+    select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.9rem;
+      padding: 0.6rem 0.8rem;
+      width: 100%;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238892a4' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      padding-right: 2rem;
+      cursor: pointer;
+    }
+
+    select option { background: #1a1d27; }
+
+    .btn-predict {
+      margin-top: 1.75rem;
+      width: 100%;
+      padding: 0.85rem;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-predict:hover  { background: var(--accent-h); }
+    .btn-predict:active { transform: scale(0.98); }
+
+    /* Resultado */
+    .result-box {
+      margin-top: 1.5rem;
+      padding: 1.25rem 1.5rem;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
+
+    .result-box.success {
+      background: var(--success-bg);
+      border: 1px solid var(--success);
+    }
+
+    .result-box.error {
+      background: var(--error-bg);
+      border: 1px solid var(--error);
+    }
+
+    .result-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--success);
+      margin-bottom: 0.35rem;
+    }
+
+    .result-box.error .result-label { color: var(--error); }
+
+    .result-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .result-box.error .result-value {
+      font-size: 0.95rem;
+      font-weight: 400;
+      color: var(--error);
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(79,142,247,0.15);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      border: 1px solid rgba(79,142,247,0.3);
+      margin-left: 0.5rem;
+      vertical-align: middle;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <div class="header">
+    <span class="icon">✈️</span>
+    <h1>Flight Price Predictor <span class="badge">CRISP-DM</span></h1>
+  </div>
+  <p class="subtitle">Predicción de precios de vuelos domésticos en India · Dataset Easemytrip · 300,153 registros</p>
+
+  <form method="POST" action="/">
+
+    <!-- SECCIÓN: DETALLES DEL VUELO -->
+    <p class="section-label">Detalles del vuelo</p>
+    <div class="grid-3">
+
+      <div class="field">
+        <label for="airline">Aerolínea</label>
+        <select id="airline" name="airline" required>
+          <option value="">— Seleccionar —</option>
+          <option value="SpiceJet">SpiceJet</option>
+          <option value="AirAsia">AirAsia</option>
+          <option value="Vistara">Vistara</option>
+          <option value="GO_FIRST">GO FIRST</option>
+          <option value="Indigo">Indigo</option>
+          <option value="Air_India">Air India</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="class">Clase</label>
+        <select id="class" name="class" required>
+          <option value="">— Seleccionar —</option>
+          <option value="Economy">Economy</option>
+          <option value="Business">Business</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="stops">Escalas</label>
+        <select id="stops" name="stops" required>
+          <option value="">— Seleccionar —</option>
+          <option value="zero">Sin escalas (0)</option>
+          <option value="one">Una escala (1)</option>
+          <option value="two_or_more">Dos o más (2+)</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- SECCIÓN: ORIGEN Y DESTINO -->
+    <p class="section-label">Ruta</p>
+    <div class="grid-2">
+
+      <div class="field">
+        <label for="source_city">Ciudad de origen</label>
+        <select id="source_city" name="source_city" required>
+          <option value="">— Seleccionar —</option>
+          <option value="Delhi">Delhi</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Bangalore">Bangalore</option>
+          <option value="Kolkata">Kolkata</option>
+          <option value="Hyderabad">Hyderabad</option>
+          <option value="Chennai">Chennai</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="destination_city">Ciudad de destino</label>
+        <select id="destination_city" name="destination_city" required>
+          <option value="">— Seleccionar —</option>
+          <option value="Delhi">Delhi</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Bangalore">Bangalore</option>
+          <option value="Kolkata">Kolkata</option>
+          <option value="Hyderabad">Hyderabad</option>
+          <option value="Chennai">Chennai</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- SECCIÓN: HORARIOS -->
+    <p class="section-label">Horarios</p>
+    <div class="grid-2">
+
+      <div class="field">
+        <label for="departure_time">Hora de salida</label>
+        <select id="departure_time" name="departure_time" required>
+          <option value="">— Seleccionar —</option>
+          <option value="Early_Morning">Madrugada (Early Morning)</option>
+          <option value="Morning">Mañana (Morning)</option>
+          <option value="Afternoon">Tarde (Afternoon)</option>
+          <option value="Evening">Noche temprana (Evening)</option>
+          <option value="Night">Noche (Night)</option>
+          <option value="Late_Night">Noche tardía (Late Night)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="arrival_time">Hora de llegada</label>
+        <select id="arrival_time" name="arrival_time" required>
+          <option value="">— Seleccionar —</option>
+          <option value="Early_Morning">Madrugada (Early Morning)</option>
+          <option value="Morning">Mañana (Morning)</option>
+          <option value="Afternoon">Tarde (Afternoon)</option>
+          <option value="Evening">Noche temprana (Evening)</option>
+          <option value="Night">Noche (Night)</option>
+          <option value="Late_Night">Noche tardía (Late Night)</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- SECCIÓN: VALORES NUMÉRICOS -->
+    <p class="section-label">Parámetros numéricos</p>
+    <div class="grid-2">
+
+      <div class="field">
+        <label for="duration">Duración del vuelo (horas)</label>
+        <input
+          type="number"
+          id="duration"
+          name="duration"
+          min="0.5"
+          max="50"
+          step="0.1"
+          placeholder="Ej: 2.5"
+          required
+        />
+      </div>
+
+      <div class="field">
+        <label for="days_left">Días hasta el vuelo</label>
+        <input
+          type="number"
+          id="days_left"
+          name="days_left"
+          min="1"
+          max="49"
+          step="1"
+          placeholder="Ej: 15"
+          required
+        />
+      </div>
+
+    </div>
+
+    <button type="submit" class="btn-predict">Predecir precio estimado →</button>
+
+  </form>
+
+  <!-- RESULTADO -->
+  {% if prediction %}
+  <div class="result-box success">
+    <p class="result-label">Precio estimado</p>
+    <p class="result-value">{{ prediction }}</p>
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="result-box error">
+    <p class="result-label">Error</p>
+    <p class="result-value">{{ error }}</p>
+  </div>
+  {% endif %}
+
+  <footer>
+    Modelo entrenado con CRISP-DM · Random Forest Regressor · KFold CV = 7 · Renderizado con Flask + Docker
+  </footer>
+
+</div>
+</body>
+</html>
